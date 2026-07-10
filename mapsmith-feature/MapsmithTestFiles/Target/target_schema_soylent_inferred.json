@@ -1,0 +1,247 @@
+{
+  "schemaName": "EmployeeContributionFeed",
+  "schemaVersion": "1.0-inferred",
+  "domain": "Employer Services - Retirement (401k) Contributions & Census",
+  "description": "Target schema inferred by structure detection from a provider source file.",
+  "derivedFrom": {
+    "file": "soylent_hr_census.xlsx",
+    "provider": "Soylent HR",
+    "sheet": "Contributions",
+    "headerRowIndex": 3,
+    "skipLeadingRows": 2,
+    "ignoredSheets": [
+      "ReadMe"
+    ],
+    "dataRowsScanned": 8
+  },
+  "keyColumns": [
+    "SSN",
+    "PayPeriodEndDate"
+  ],
+  "columns": [
+    {
+      "name": "EmployeeId",
+      "sourceHeader": "Associate ID",
+      "dataType": "string",
+      "required": true,
+      "maxLength": 20,
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "SSN",
+      "sourceHeader": "Tax ID Number",
+      "dataType": "string",
+      "required": true,
+      "maxLength": 20,
+      "format": "###-##-####",
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "regex",
+          "pattern": "^\\d{3}-\\d{2}-\\d{4}$"
+        }
+      ]
+    },
+    {
+      "name": "FirstName",
+      "sourceHeader": "Given Name",
+      "dataType": "string",
+      "required": true,
+      "maxLength": 20,
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "LastName",
+      "sourceHeader": "Surname",
+      "dataType": "string",
+      "required": true,
+      "maxLength": 20,
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "DateOfBirth",
+      "sourceHeader": "Date of Birth",
+      "dataType": "date",
+      "required": true,
+      "format": "yyyy-MM-dd",
+      "observedRange": [
+        "1975-12-15",
+        "1998-05-22"
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "HireDate",
+      "sourceHeader": "Original Hire Date",
+      "dataType": "date",
+      "required": true,
+      "format": "yyyy-MM-dd",
+      "observedRange": [
+        "2001-04-23",
+        "2023-07-01"
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "AnnualCompensation",
+      "sourceHeader": "Base Pay",
+      "dataType": "decimal",
+      "required": true,
+      "precision": 12,
+      "scale": 2,
+      "observedRange": [
+        58000.0,
+        168000.0
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "min",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "PreTaxContribution",
+      "sourceHeader": "401(k) Pre-Tax",
+      "dataType": "decimal",
+      "required": true,
+      "precision": 12,
+      "scale": 2,
+      "observedRange": [
+        0.0,
+        1000.0
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "min",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "RothContribution",
+      "sourceHeader": "401(k) Roth",
+      "dataType": "decimal",
+      "required": true,
+      "precision": 12,
+      "scale": 2,
+      "observedRange": [
+        0.0,
+        1000.0
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "min",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "EmployerMatch",
+      "sourceHeader": "Company Match",
+      "dataType": "decimal",
+      "required": true,
+      "precision": 12,
+      "scale": 2,
+      "observedRange": [
+        120.0,
+        600.0
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "min",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "name": "PayPeriodEndDate",
+      "sourceHeader": "Payroll End",
+      "dataType": "date",
+      "required": true,
+      "format": "yyyy-MM-dd",
+      "observedRange": [
+        "2026-05-31",
+        "2026-05-31"
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        }
+      ]
+    },
+    {
+      "name": "PlanId",
+      "sourceHeader": "Plan Identifier",
+      "dataType": "string",
+      "required": true,
+      "observedValues": [
+        "PLN-100",
+        "PLN-200"
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "allowedValues"
+        }
+      ],
+      "normalizationNote": "Source uses 'PLN-###'; canonical target form is 'PLN###' (strip hyphen)."
+    },
+    {
+      "name": "EmploymentStatus",
+      "sourceHeader": "Employment Status",
+      "dataType": "string",
+      "required": true,
+      "observedValues": [
+        "Active",
+        "On Leave",
+        "Terminated"
+      ],
+      "validationRules": [
+        {
+          "type": "notNull"
+        },
+        {
+          "type": "allowedValues"
+        }
+      ],
+      "normalizationNote": "Source uses 'On Leave'; canonical target value is 'Leave'."
+    }
+  ]
+}
