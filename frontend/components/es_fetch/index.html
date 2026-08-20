@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html, body { margin: 0; padding: 0; background: transparent; }
+    </style>
+  </head>
+  <body>
+    <!-- One browser POST to /analysis/; returns result to Streamlit. No poll UI. -->
+    <script>
+      const Streamlit = {
+        API_VERSION: 1,
+        lastFrameHeight: undefined,
+        registeredMessageListener: false,
+
+        setComponentReady: function () {
+          if (!this.registeredMessageListener) {
+            window.addEventListener("message", onHostMessage);
+            this.registeredMessageListener = true;
+          }
+          this.sendBackMsg("streamlit:componentReady", {
+            apiVersion: this.API_VERSION,
+          });
+        },
+
+        setFrameHeight: function (height) {
+          if (height === this.lastFrameHeight) return;
+          this.lastFrameHeight = height;
+          this.sendBackMsg("streamlit:setFrameHeight", { height: height });
+        },
+
+        setComponentValue: function (value) {
+          this.sendBackMsg("streamlit:setComponentValue", {
+            value: value,
+            dataType: "json",
+          });
+        },
+
+        sendBackMsg: function (type, data) {
+          window.parent.postMessage(
+            Object.assign({ isStreamlitMessage: true, type: type }, data),
+            "*"
+          );
+        },
+      };
+
+      window.__esFetchStarted = window.__esFetchStarted || {};
+
+      function parseArgs(data) {
+        const raw = (data && data.args) || {};
+        if (raw.args_json) {
+          try {
+            return typeof raw.args_json === "string"
+              ? JSON.parse(raw.args_json)
+              : raw.args_json;
+          } catch (e) {
+            return raw;
+          }
+        }
+        return raw;
+      }
+
+      async function runFetch(requestId, endpoint, payload) {
+        if (!requestId || !endpoint) return;
+        if (window.__esFetchStarted[requestId]) return;
+        window.__esFetchStarted[requestId] = true;
+
+        const controller = new AbortController();
+        const timer = setTimeout(function () {
+          controller.abort();
+        }, 180000);
+
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload || {}),
+            signal: controller.signal,
+          });
+          let body;
+          try {
+            body = await res.json();
+          } catch (e) {
+            body = { detail: await res.text() };
+          }
+          Streamlit.setComponentValue({
+            ok: res.ok,
+            status: res.status,
+            body: body,
+          });
+        } catch (err) {
+          const msg =
+            err && err.name === "AbortError"
+              ? "Timed out waiting for /analysis/ response"
+              : String(err);
+          Streamlit.setComponentValue({ ok: false, error: msg });
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      function onHostMessage(event) {
+        const data = event.data || {};
+        if (data.type !== "streamlit:render") return;
+        const args = parseArgs(data);
+        runFetch(args.request_id, args.endpoint, args.payload);
+      }
+
+      Streamlit.setComponentReady();
+      Streamlit.setFrameHeight(0);
+    </script>
+  </body>
+</html>
